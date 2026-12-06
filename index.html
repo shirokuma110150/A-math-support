@@ -42,15 +42,23 @@ button:focus-visible{outline:3px solid var(--op);outline-offset:2px}
 .t1{color:var(--op)}.t2{color:var(--eq);text-decoration:underline;text-decoration-thickness:2px}
 .more{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:5px 12px;margin-right:6px;font:600 14px Sarabun,sans-serif}
 .msg{color:var(--mute);text-align:center;padding:8px 0}
+@media (min-width:960px){
+main{max-width:1280px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:16px;align-items:start;padding:16px}
+main>h1,main>p.sub{grid-column:1/-1}
+main>section{grid-column:2}
+main>section:nth-of-type(1){grid-column:1;grid-row:3/span 12}
+.bc{font-size:14px}.bc.h{font-size:11px}.bc.p2,.bc.p3,.bc.e2,.bc.e3{font-size:10px}
+.slot{font-size:20px}
+}
 </style>
 </head>
 <body>
 <main>
 <h1>ตัวช่วย A Math</h1>
 <p class="sub">ใส่เบี้ยในมือกับเบี้ยบนกระดาน แล้วหาที่ลงที่ใช้เบี้ยได้มากที่สุด</p>
-<section class="panel"><div class="cap">เบี้ยในมือ (แตะเพื่อเอาออก)</div><div class="rack" id="rack"></div></section>
 <section class="panel"><div class="cap">กระดาน (แตะช่อง แล้วเลือกเบี้ยด้านล่าง) · ส้ม 2x เบี้ย · ฟ้า 3x เบี้ย · เหลือง 2E สมการ · แดง 3E สมการ</div><div class="cap" id="pinfo" style="color:var(--op);font-weight:600"></div><div class="board" id="bd"></div>
 <div class="row"><button id="nt" class="go">เทิร์นต่อไป</button><button id="cv">เลิกดู</button><button id="un">ย้อนกลับ</button></div></section>
+<section class="panel"><div class="cap">เบี้ยในมือ (แตะเพื่อเอาออก)</div><div class="rack" id="rack"></div></section>
 <section class="panel">
 <div class="row" style="margin-top:0"><button id="mR">เพิ่มเข้ามือ</button><button id="mB">เพิ่มลงกระดาน</button><button id="advb"></button></div>
 <div class="pal" id="pal" style="margin-top:8px"></div>
