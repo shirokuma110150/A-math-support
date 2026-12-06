@@ -31,6 +31,18 @@ p.sub{margin:0 0 12px;color:var(--mute);font-size:14px}
 .bc.pv{background:var(--op);color:var(--btnt)}.bc.pb{background:var(--eq);color:var(--btnt)}
 .bc.lm{box-shadow:inset 0 0 0 2px #e0409a}
 .row button:disabled{opacity:.4}
+.pal.r button{background:#0b8a6a;border-color:#0b8a6a;color:#fff}
+.pal.b button{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+.row button#mR.sel{background:#0b8a6a;border-color:#0b8a6a;color:#fff}
+.row button#mB.sel{background:#1f5fbf;border-color:#1f5fbf;color:#fff}
+.slot.rs{outline:3px solid var(--eq);outline-offset:2px}
+summary{cursor:pointer;font-weight:600}
+.bagg{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:8px}
+.bg{border:1px solid var(--line);border-radius:8px;text-align:center;padding:3px 0;background:var(--tile)}
+.bg b{display:block;font-weight:800;font-size:15px}
+.bg i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.bg.z{opacity:.35}
+.bg.x i{color:#e5484d;font-weight:600}
 .pal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
 .pal button{height:40px;border:1px solid var(--tileb);border-radius:8px;background:var(--tile);color:var(--ink);font:800 15px Sarabun,sans-serif;padding:0}
 .row{display:flex;gap:8px;margin-top:8px}
@@ -61,21 +73,22 @@ main>section:nth-of-type(1){grid-column:1;grid-row:3/span 12}
 <h1>ตัวช่วย A Math</h1>
 <p class="sub">ใส่เบี้ยในมือกับเบี้ยบนกระดาน แล้วหาที่ลงที่ใช้เบี้ยได้มากที่สุด</p>
 <section class="panel"><div class="cap">กระดาน (แตะช่อง แล้วเลือกเบี้ยด้านล่าง) · ส้ม 2x เบี้ย · ฟ้า 3x เบี้ย · เหลือง 2E สมการ · แดง 3E สมการ</div><div class="cap" id="pinfo" style="color:var(--op);font-weight:600"></div><div class="board" id="bd"></div></section>
-<section class="panel"><div class="cap">เบี้ยในมือ (แตะเพื่อเอาออก)</div><div class="rack" id="rack"></div></section>
+<section class="panel"><div class="cap">เบี้ยในมือ (แตะเพื่อเลือก แล้วแตะช่องว่างบนกระดานเพื่อวาง)</div><div class="rack" id="rack"></div><div class="row" style="margin-top:8px"><button id="rm">เอาเบี้ยที่เลือกออกจากมือ</button></div></section>
 <section class="panel">
 <div class="row" style="margin-top:0"><button id="mR">เพิ่มเข้ามือ</button><button id="mB">เพิ่มลงกระดาน</button><button id="advb"></button></div>
 <div class="pal" id="pal" style="margin-top:8px"></div>
 <button id="nt" class="nt">✓ เทิร์นต่อไป (ลงเบี้ยที่เห็นบนกระดาน)</button>
-<div class="row"><button id="cv">เลิกดู</button><button id="un">ย้อนกลับ</button></div>
+<div class="row"><button id="cv">เลิกดู</button><button id="un">ย้อนกลับ</button><button id="rd">ทำซ้ำ</button></div>
 <div class="row"><button id="del">ลบช่องที่เลือก</button><button id="cb">ล้างกระดาน</button><button id="cr">ล้างมือ</button></div>
 <div class="row"><button id="go" class="go">หาที่ลงดีที่สุด</button></div>
 </section>
+<section class="panel"><details><summary id="bagsum"></summary><div class="cap" style="margin-top:6px">นับจากเบี้ยบนกระดานและในมือ (ชุดมาตรฐาน 100 ตัว) · เบี้ยว่างที่ลงเป็นตัวเลขนับเป็นเบี้ยว่าง · ตัวเลขแดง = ใส่เกินจำนวนในชุด</div><div class="bagg" id="bag"></div></details></section>
 <section id="out"></section>
 </main>
 <script>
-var N=15,MAX=8,rack=[],target='rack',sel=null,adv='h',pv=null,memo={},last={},hist=[],sortBy='s',lastRes=[];
+var N=15,MAX=8,rack=[],target='rack',sel=null,adv='h',pv=null,memo={},last={},hist=[],redo=[],sortBy='s',lastRes=[],BK=[],rsel=null,curRes=null,hintMsg='',saveT=null;
 var B=[];
-function blankB(){B=[];for(var r=0;r<N;r++){B.push([]);for(var c=0;c<N;c++)B[r].push(null)}}
+function blankB(){B=[];BK=[];for(var r=0;r<N;r++){B.push([]);BK.push([]);for(var c=0;c<N;c++){B[r].push(null);BK[r].push(null)}}}
 blankB();
 var NUMS=[];for(var i=0;i<=20;i++)NUMS.push(String(i));
 var OPS=['+','−','×','÷','±','×÷','='],BL=['+','−','×','÷','='].concat(NUMS);
@@ -88,10 +101,11 @@ pset([[2,2],[3,3],[4,4],[2,14],[3,13],[4,12],[12,12],[13,13],[14,14],[12,4],[13,
 pset([[1,1],[1,8],[1,15],[8,1],[8,15],[15,1],[15,8],[15,15]],'e3');
 var VAL={'+':2,'−':2,'×':2,'÷':2,'±':1,'×÷':1,'=':1,'?':0,'0':1,'1':1,'2':1,'3':1,'4':2,'5':2,'6':2,'7':2,'8':2,'9':2,'10':3,'11':4,'12':3,'13':6,'14':4,'15':4,'16':4,'17':6,'18':4,'19':7,'20':5};
 function mult(k){return k==='p2'?[2,1]:k==='p3'?[3,1]:k==='e2'?[1,2]:k==='e3'?[1,3]:[1,1]}
+function bv(r,c){var k=BK[r][c];return VAL[k!==null&&k!==undefined?k:B[r][c]]}
 function scoreMove(d,L,a,t,m,ks){
   var main=0,em=1,n=0,v2=vec(d);
   t.forEach(function(x,i){
-    var v=ks[i]===null?VAL[x]:VAL[ks[i]];
+    var v=ks[i]===null?bv(d==='h'?L:a+i,d==='h'?a+i:L):VAL[ks[i]];
     if(ks[i]!==null){var q=mult(PM[(d==='h'?L:a+i)+','+(d==='h'?a+i:L)]);v*=q[0];em*=q[1]}
     main+=v;
   });
@@ -99,31 +113,74 @@ function scoreMove(d,L,a,t,m,ks){
   t.forEach(function(x,i){
     if(ks[i]===null)return;n++;
     var r=d==='h'?L:a+i,c=d==='h'?a+i:L,q=mult(PM[r+','+c]),sum=VAL[ks[i]]*q[0],f=false,rr=r-v2[0],cc=c-v2[1];
-    while(rr>=0&&cc>=0&&B[rr][cc]!==null){sum+=VAL[B[rr][cc]];f=true;rr-=v2[0];cc-=v2[1]}
+    while(rr>=0&&cc>=0&&B[rr][cc]!==null){sum+=bv(rr,cc);f=true;rr-=v2[0];cc-=v2[1]}
     rr=r+v2[0];cc=c+v2[1];
-    while(rr<N&&cc<N&&B[rr][cc]!==null){sum+=VAL[B[rr][cc]];f=true;rr+=v2[0];cc+=v2[1]}
+    while(rr<N&&cc<N&&B[rr][cc]!==null){sum+=bv(rr,cc);f=true;rr+=v2[0];cc+=v2[1]}
     if(f)tot+=sum*q[1];
   });
   return n>=8?tot+40:tot;
 }
 function cmp(x,y){return sortBy==='s'?(y.s-x.s||y.n-x.n):(y.n-x.n||y.s-x.s)}
+
+var KEY='amath-helper-v1';
+var TOT={'0':5,'1':6,'2':6,'3':5,'4':5,'5':4,'6':4,'7':4,'8':4,'9':4,'10':2,'11':1,'12':2,'13':1,'14':1,'15':1,'16':1,'17':1,'18':1,'19':1,'20':1,'+':4,'−':4,'×':4,'÷':4,'±':5,'×÷':4,'=':11,'?':4};
+function snap(){return {B:JSON.stringify(B),BK:JSON.stringify(BK),rack:rack.slice(),last:JSON.parse(JSON.stringify(last)),res:curRes}}
+function pushH(){hist.push(snap());if(hist.length>40)hist.shift();redo=[]}
+function clearOut(){curRes=null;lastRes=[];out.innerHTML=''}
+function restore(h){
+  B=JSON.parse(h.B);
+  BK=h.BK?JSON.parse(h.BK):B.map(function(row){return row.slice()});
+  rack=h.rack.slice();last=JSON.parse(JSON.stringify(h.last||{}));rsel=null;pv=null;
+  if(h.res)show(h.res);else clearOut();
+}
+function strip(h){return {B:h.B,BK:h.BK,rack:h.rack,last:h.last,res:null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({B:B,BK:BK,rack:rack,last:last,adv:adv,sortBy:sortBy,target:target,hist:hist.map(strip),redo:redo.map(strip)}))}catch(e){}}
+function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,250)}
+window.addEventListener('pagehide',save);
+function load(){
+  try{
+    var s=localStorage.getItem(KEY);if(!s)return;
+    var d=JSON.parse(s);
+    if(!d||!Array.isArray(d.B)||d.B.length!==N||!Array.isArray(d.rack))return;
+    for(var r=0;r<N;r++)if(!Array.isArray(d.B[r])||d.B[r].length!==N)return;
+    B=d.B;
+    var okBK=Array.isArray(d.BK)&&d.BK.length===N&&d.BK.every(function(row){return Array.isArray(row)&&row.length===N});
+    BK=okBK?d.BK:B.map(function(row){return row.slice()});
+    rack=d.rack.slice(0,MAX);last=d.last||{};
+    adv=d.adv==='v'?'v':'h';sortBy=d.sortBy==='n'?'n':'s';target=d.target==='board'?'board':'rack';
+    hist=Array.isArray(d.hist)?d.hist:[];redo=Array.isArray(d.redo)?d.redo:[];
+  }catch(e){}
+}
+function drawBag(){
+  var cnt={};
+  function add(k){if(k===null||k===undefined)return;cnt[k]=(cnt[k]||0)+1}
+  rack.forEach(add);
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(B[r][c]!==null)add(BK[r][c]!==null&&BK[r][c]!==undefined?BK[r][c]:B[r][c]);
+  var keys=NUMS.concat(['+','−','×','÷','±','×÷','=','?']),left=0,h='';
+  keys.forEach(function(k){
+    var n=TOT[k]-(cnt[k]||0);if(n>0)left+=n;
+    h+='<div class="bg'+(n<=0?' z':'')+(n<0?' x':'')+'"><b class="'+cls(k)+'">'+lab(k)+'</b><i>'+n+'</i></div>';
+  });
+  $('bag').innerHTML=h;
+  $('bagsum').textContent='เบี้ยที่เหลือในถุง (รวมมือฝ่ายตรงข้าม): '+left+' ตัว';
+}
 function commit(m){
-  hist.push({B:JSON.stringify(B),rack:rack.slice(),last:last});
+  pushH();
   last={};
-  m.t.forEach(function(x,i){if(m.k[i]===null)return;var q=pos(m,i);B[q[0]][q[1]]=x;last[q[0]+','+q[1]]=1;var ix=rack.indexOf(m.k[i]);if(ix>=0)rack.splice(ix,1)});
-  pv=null;out.innerHTML='';sync();
+  m.t.forEach(function(x,i){if(m.k[i]===null)return;var q=pos(m,i);B[q[0]][q[1]]=x;BK[q[0]][q[1]]=m.k[i];last[q[0]+','+q[1]]=1;var ix=rack.indexOf(m.k[i]);if(ix>=0)rack.splice(ix,1)});
+  rsel=null;pv=null;clearOut();sync();
 }
 var rk=$('rack'),bd=$('bd'),pal=$('pal'),out=$('out');
 function cls(t){return t==='='?'eq':(/^\d/.test(t)?'':'op')}
 function lab(t){return t==='?'?'ว่าง':t}
 OPS.concat(['?'],NUMS).forEach(function(t){var b=document.createElement('button');b.textContent=lab(t);b.className=cls(t);b.onclick=function(){put(t)};pal.appendChild(b)});
 function put(t){
-  if(target==='rack'){if(rack.length<MAX)rack.push(t)}
-  else{if(!sel||t==='±'||t==='?'||t==='×÷')return;B[sel[0]][sel[1]]=t;advance()}
+  if(target==='rack'){if(rack.length<MAX){pushH();rack.push(t)}}
+  else{if(!sel||t==='±'||t==='?'||t==='×÷')return;pushH();B[sel[0]][sel[1]]=t;BK[sel[0]][sel[1]]=t;advance()}
   sync();
 }
 function advance(){var r=sel[0]+(adv==='v'?1:0),c=sel[1]+(adv==='h'?1:0);if(r<N&&c<N)sel=[r,c]}
-function drawR(){rk.innerHTML='';for(var i=0;i<MAX;i++){var s=document.createElement('button');s.className='slot'+(rack[i]?' on '+cls(rack[i]):'');s.textContent=rack[i]?lab(rack[i]):'';(function(i){s.onclick=function(){if(rack[i]){rack.splice(i,1);sync()}}})(i);rk.appendChild(s)}}
+function drawR(){rk.innerHTML='';for(var i=0;i<MAX;i++){var s=document.createElement('button');s.className='slot'+(rack[i]?' on '+cls(rack[i]):'')+(rsel===i&&rack[i]?' rs':'');s.textContent=rack[i]?lab(rack[i]):'';(function(i){s.onclick=function(){if(rack[i]){rsel=(rsel===i?null:i);sync()}}})(i);rk.appendChild(s)}}
 function drawB(){
   bd.innerHTML='';
   for(var r=-1;r<N;r++)for(var c=-1;c<N;c++){
@@ -133,21 +190,45 @@ function drawB(){
       var t=B[r][c],p=pv&&pv.cells[r+','+c];
       b.className='bc'+((t||p)?' f':'')+((sel&&sel[0]===r&&sel[1]===c)?' s':'')+(p?(p.m===2?' pb':' pv'):(t?' '+cls(t):' '+(PM[r+','+c]||'')))+(last[r+','+c]?' lm':'');
       b.textContent=p?p.t:(t||PL[PM[r+','+c]]||'');
-      b.onclick=(function(r,c){return function(){sel=[r,c];target='board';sync()}})(r,c);
+      b.onclick=(function(r,c){return function(){
+        sel=[r,c];
+        if(rsel!==null&&rack[rsel]){
+          var tk=rack[rsel];
+          if(tk==='±'||tk==='×÷'||tk==='?'){hintMsg='เบี้ย '+lab(tk)+' ต้องเลือกค่าก่อน — ใส่ค่าจากแป้นด้านล่างแทน';target='board';sync();return}
+          if(B[r][c]!==null){hintMsg='ช่องนี้มีเบี้ยแล้ว เลือกช่องว่าง';sync();return}
+          pushH();B[r][c]=tk;BK[r][c]=tk;rack.splice(rsel,1);rsel=null;sync();return;
+        }
+        target='board';sync();
+      }})(r,c);
     }
     bd.appendChild(b);
   }
 }
-function sync(){drawR();drawB();$('mR').className=target==='rack'?'sel':'';$('mB').className=target==='board'?'sel':'';$('advb').textContent='เลื่อนต่อ: '+(adv==='h'?'→':'↓');$('pinfo').textContent=pv&&pv.m?'กำลังดู '+pv.m.s+' คะแนน · ใช้ '+pv.m.n+' เบี้ย — กด เทิร์นต่อไป เพื่อลงเบี้ยถาวร':'';$('nt').disabled=!(pv&&pv.m);$('cv').disabled=!pv;$('un').disabled=!hist.length}
+function sync(){
+  drawR();drawB();drawBag();
+  $('mR').className=target==='rack'?'sel':'';$('mB').className=target==='board'?'sel':'';
+  $('advb').textContent='เลื่อนต่อ: '+(adv==='h'?'→':'↓');
+  var m=hintMsg;hintMsg='';
+  if(!m&&pv&&pv.m)m='กำลังดู '+pv.m.s+' คะแนน · ใช้ '+pv.m.n+' เบี้ย — กด เทิร์นต่อไป เพื่อลงเบี้ยถาวร';
+  if(!m&&rsel!==null&&rack[rsel])m='เลือกเบี้ย '+lab(rack[rsel])+' แล้ว — แตะช่องว่างบนกระดานเพื่อวาง';
+  $('pinfo').textContent=m;
+  $('nt').disabled=!(pv&&pv.m);$('cv').disabled=!pv;$('un').disabled=!hist.length;$('rd').disabled=!redo.length;
+  $('rm').disabled=!(rsel!==null&&rack[rsel]);
+  $('pal').className='pal '+(target==='rack'?'r':'b');
+  saveSoon();
+}
 $('nt').onclick=function(){if(pv&&pv.m)commit(pv.m)};
 $('cv').onclick=function(){pv=null;sync()};
-$('un').onclick=function(){var h=hist.pop();if(h){B=JSON.parse(h.B);rack=h.rack;last=h.last;pv=null;out.innerHTML='';sync()}};
+$('un').onclick=function(){var h=hist.pop();if(h){redo.push(snap());restore(h);sync()}};
+$('rd').onclick=function(){var h=redo.pop();if(h){hist.push(snap());restore(h);sync()}};
+$('rm').onclick=function(){if(rsel!==null&&rack[rsel]){pushH();rack.splice(rsel,1);rsel=null;sync()}};
 $('mR').onclick=function(){target='rack';sync()};
 $('mB').onclick=function(){target='board';sync()};
 $('advb').onclick=function(){adv=adv==='h'?'v':'h';sync()};
-$('del').onclick=function(){if(sel){B[sel[0]][sel[1]]=null;advance();sync()}};
-$('cb').onclick=function(){blankB();pv=null;last={};out.innerHTML='';sync()};
-$('cr').onclick=function(){rack=[];out.innerHTML='';sync()};
+$('del').onclick=function(){if(sel){if(B[sel[0]][sel[1]]!==null){pushH();B[sel[0]][sel[1]]=null;BK[sel[0]][sel[1]]=null}advance();sync()}};
+$('cb').onclick=function(){if(B.some(function(row){return row.some(function(x){return x!==null})}))pushH();blankB();pv=null;last={};rsel=null;clearOut();sync()};
+$('cr').onclick=function(){if(rack.length)pushH();rack=[];rsel=null;clearOut();sync()};
+load();
 sync();
 
 function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=a%b;a=b;b=t}return a||1}
@@ -263,7 +344,7 @@ function search(){
 }
 function pos(m,i){return m.d==='h'?[m.L,m.a+i]:[m.a+i,m.L]}
 function show(res){
-  out.innerHTML='';lastRes=res;
+  out.innerHTML='';lastRes=res;curRes=res;
   if(!res.length){out.innerHTML='<p class="msg">ไม่พบที่ลง ลองตรวจเบี้ยบนกระดานหรือเบี้ยในมืออีกครั้ง</p>';return}
   var sr=document.createElement('div');sr.className='row';sr.style.margin='0 0 10px';
   [['s','เรียงตามคะแนน'],['n','เรียงตามจำนวนเบี้ย']].forEach(function(o){var b=document.createElement('button');b.textContent=o[1];b.className=sortBy===o[0]?'sel':'';b.onclick=function(){sortBy=o[0];show(lastRes.sort(cmp))};sr.appendChild(b)});
@@ -283,6 +364,7 @@ function show(res){
   });
 }
 $('go').onclick=function(){
+  clearOut();
   if(!rack.length){out.innerHTML='<p class="msg">ใส่เบี้ยในมือก่อน</p>';return}
   if(rack.filter(function(x){return x==='?'}).length>2){out.innerHTML='<p class="msg">เบี้ยว่างใช้ได้สูงสุด 2 ตัวเพื่อให้คำนวณเร็ว</p>';return}
   out.innerHTML='<p class="msg">กำลังหา…</p>';
